@@ -1,31 +1,106 @@
 {
-  "urn": "urn:mediator:hl7-fhir-converter",
+  "urn": "urn:mediator:librehealth-fhir-converter",
   "version": "1.0.0",
-  "name": "HL7 to FHIR Converter Mediator",
-  "description": "A mediator to convert HL7v2 messages to FHIR resources",
+  "name": "LibreHealth to FHIR Converter Mediator",
+  "description": "A mediator to convert LibreHealth JSON to FHIR resources",
   "defaultChannelConfig": [
     {
-      "name": "HL7 to FHIR Converter",
-      "urlPattern": "^/hl7$",
+      "name": "LibreHealth to FHIR Converter",
+      "urlPattern": "^/librehealth",
       "routes": [
         {
-          "name": "HL7 to FHIR Route",
-          "host": "localhost",
+          "name": "LibreHealth Route",
+          "host": "hl7-fhir-mediator",
           "port": 3000,
-          "path": "/hl7"
+          "path": "/librehealth",
+          "primary": true
         }
       ],
-      "allow": ["admin"]
+      "allow": ["admin"],
+      "methods": ["POST"],
+      "type": "http"
+    },
+    {
+      "name": "LibreHealth Order Endpoint",
+      "urlPattern": "^/librehealth/order$",
+      "routes": [
+        {
+          "name": "LibreHealth Order Route",
+          "host": "hl7-fhir-mediator",
+          "port": 3000,
+          "path": "/librehealth/order",
+          "primary": true
+        }
+      ],
+      "allow": ["admin"],
+      "methods": ["POST"],
+      "type": "http"
+    },
+    {
+      "name": "LibreHealth Report Endpoint",
+      "urlPattern": "^/librehealth/report$",
+      "routes": [
+        {
+          "name": "LibreHealth Report Route",
+          "host": "hl7-fhir-mediator",
+          "port": 3000,
+          "path": "/librehealth/report",
+          "primary": true
+        }
+      ],
+      "allow": ["admin"],
+      "methods": ["POST"],
+      "type": "http"
+    },
+    {
+      "name": "LibreHealth Patient Endpoint",
+      "urlPattern": "^/librehealth/patient$",
+      "routes": [
+        {
+          "name": "LibreHealth Patient Route",
+          "host": "hl7-fhir-mediator",
+          "port": 3000,
+          "path": "/librehealth/patient",
+          "primary": true
+        }
+      ],
+      "allow": ["admin"],
+      "methods": ["POST"],
+      "type": "http"
     }
   ],
   "endpoints": [
     {
-      "name": "HL7 Endpoint",
-      "host": "localhost",
-      "path": "/hl7",
+      "name": "LibreHealth Endpoint",
+      "host": "hl7-fhir-mediator",
+      "path": "/librehealth",
       "port": 3000,
       "primary": true,
       "type": "http"
+    },
+    {
+      "name": "LibreHealth Order Endpoint",
+      "host": "hl7-fhir-mediator",
+      "path": "/librehealth/order",
+      "port": 3000,
+      "primary": false,
+      "type": "http"
+    },
+    {
+      "name": "LibreHealth Report Endpoint",
+      "host": "hl7-fhir-mediator",
+      "path": "/librehealth/report",
+      "port": 3000,
+      "primary": false,
+      "type": "http"
+    },
+    {
+      "name": "LibreHealth Patient Endpoint",
+      "host": "hl7-fhir-mediator",
+      "path": "/librehealth/patient",
+      "port": 3000,
+      "primary": false,
+      "type": "http"
     }
   ]
-} 
+}

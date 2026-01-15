@@ -1,7 +1,6 @@
 from flask import Flask, request, jsonify
 from mediator import OpenHIMMediator
-from hl7_parser import HL7Parser
-from fhir_converter import HL7ToFHIRConverter
+from librehealth_converter import LibreHealthToFHIRConverter
 from fhir_client import FHIRClient
 import os
 import signal
@@ -12,10 +11,11 @@ load_dotenv()
 
 app = Flask(__name__)
 mediator = OpenHIMMediator()
-hl7_parser = HL7Parser()
-fhir_converter = HL7ToFHIRConverter()
+librehealth_converter = LibreHealthToFHIRConverter()
 fhir_client = FHIRClient(
-    base_url=os.getenv('FHIR_SERVER_URL', 'http://hapi-fhir:8080/fhir')
+    base_url=os.getenv('FHIR_SERVER_URL', 'https://api.medplum.com/fhir/R4'),
+    client_id=os.getenv('MEDPLUM_CLIENT_ID'),
+    client_secret=os.getenv('MEDPLUM_CLIENT_SECRET')
 )
 
 def signal_handler(sig, frame):
@@ -27,24 +27,35 @@ def signal_handler(sig, frame):
 signal.signal(signal.SIGINT, signal_handler)
 signal.signal(signal.SIGTERM, signal_handler)
 
-@app.route('/hl7', methods=['POST'])
-def receive_hl7():
+@app.route('/librehealth', methods=['POST'])
+def receive_librehealth():
+    """
+    Receive LibreHealth Radiology JSON and convert directly to FHIR
+    Accepts: order, report, or patient JSON from LibreHealth REST API
+    """
     try:
-        # Get HL7 message from request
-        hl7_message = request.data.decode('utf-8')
+        # Get JSON data from request
+        if not request.is_json:
+            return jsonify({
+                'status': 'Error',
+                'message': 'Request must be JSON'
+            }), 400
         
-        # Parse HL7 message
-        parsed_hl7 = hl7_parser.parse(hl7_message)
+        json_data = request.get_json()
         
-        # Convert to FHIR
-        fhir_resource = fhir_converter.convert(parsed_hl7)
+        # Optional resource type hint from query parameter or header
+        resource_type = request.args.get('type') or request.headers.get('X-Resource-Type')
         
-        # Send to FHIR server
+        # Convert LibreHealth JSON to FHIR
+        fhir_resource = librehealth_converter.convert(json_data, resource_type)
+        
+        # Send to FHIR server (Medplum)
         response = fhir_client.send(fhir_resource)
         
         # Create response for OpenHIM
         result = {
             'status': 'Success',
+            'resourceType': fhir_resource.get('resourceType'),
             'response': response
         }
         
@@ -54,6 +65,115 @@ def receive_hl7():
             status_code=200
         )
         
+    except ValueError as e:
+        error_result = {
+            'status': 'Error',
+            'message': f'Invalid data format: {str(e)}'
+        }
+        return mediator.response(
+            request=request,
+            response=error_result,
+            status_code=400
+        )
+    except Exception as e:
+        error_result = {
+            'status': 'Error',
+            'message': str(e)
+        }
+        return mediator.response(
+            request=request,
+            response=error_result,
+            status_code=500
+        )
+
+@app.route('/librehealth/order', methods=['POST'])
+def receive_librehealth_order():
+    """Specific endpoint for LibreHealth radiology orders"""
+    try:
+        if not request.is_json:
+            return jsonify({'status': 'Error', 'message': 'Request must be JSON'}), 400
+        
+        json_data = request.get_json()
+        fhir_resource = librehealth_converter.convert_order(json_data)
+        response = fhir_client.send(fhir_resource)
+        
+        result = {
+            'status': 'Success',
+            'resourceType': 'ServiceRequest',
+            'response': response
+        }
+        
+        return mediator.response(
+            request=request,
+            response=result,
+            status_code=200
+        )
+    except Exception as e:
+        error_result = {
+            'status': 'Error',
+            'message': str(e)
+        }
+        return mediator.response(
+            request=request,
+            response=error_result,
+            status_code=500
+        )
+
+@app.route('/librehealth/report', methods=['POST'])
+def receive_librehealth_report():
+    """Specific endpoint for LibreHealth radiology reports"""
+    try:
+        if not request.is_json:
+            return jsonify({'status': 'Error', 'message': 'Request must be JSON'}), 400
+        
+        json_data = request.get_json()
+        fhir_resource = librehealth_converter.convert_report(json_data)
+        response = fhir_client.send(fhir_resource)
+        
+        result = {
+            'status': 'Success',
+            'resourceType': 'DiagnosticReport',
+            'response': response
+        }
+        
+        return mediator.response(
+            request=request,
+            response=result,
+            status_code=200
+        )
+    except Exception as e:
+        error_result = {
+            'status': 'Error',
+            'message': str(e)
+        }
+        return mediator.response(
+            request=request,
+            response=error_result,
+            status_code=500
+        )
+
+@app.route('/librehealth/patient', methods=['POST'])
+def receive_librehealth_patient():
+    """Specific endpoint for LibreHealth patient data"""
+    try:
+        if not request.is_json:
+            return jsonify({'status': 'Error', 'message': 'Request must be JSON'}), 400
+        
+        json_data = request.get_json()
+        fhir_resource = librehealth_converter.convert_patient(json_data)
+        response = fhir_client.send(fhir_resource)
+        
+        result = {
+            'status': 'Success',
+            'resourceType': 'Patient',
+            'response': response
+        }
+        
+        return mediator.response(
+            request=request,
+            response=result,
+            status_code=200
+        )
     except Exception as e:
         error_result = {
             'status': 'Error',
@@ -67,4 +187,4 @@ def receive_hl7():
 
 if __name__ == '__main__':
     mediator.register_mediator()
-    app.run(host='0.0.0.0', port=3000) 
+    app.run(host='0.0.0.0', port=3000)

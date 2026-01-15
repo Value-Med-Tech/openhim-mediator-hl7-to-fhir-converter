@@ -1,0 +1,18 @@
+{
+  "uuid": "report-uuid-123",
+  "order": {
+    "uuid": "order-uuid-123",
+    "orderNumber": "ORD-12345",
+    "patient": {
+      "uuid": "patient-uuid-456"
+    }
+  },
+  "reportBody": "No acute cardiopulmonary process. No pleural effusion. The heart size is normal. The mediastinal contours are stable. No acute osseous abnormalities.",
+  "impression": "Normal chest CT.",
+  "reportType": "FINAL",
+  "reportDate": "2024-01-15T13:00:00",
+  "dateCreated": "2024-01-15T13:05:00",
+  "principalResultsInterpreter": {
+    "display": "Dr. Radiologist"
+  }
+}
