@@ -1,0 +1,5 @@
+{
+    "serviceRequestId": "example-service-request-id",
+    "status": "completed",
+    "statusReason": "Imaging exam completed in external system"
+}

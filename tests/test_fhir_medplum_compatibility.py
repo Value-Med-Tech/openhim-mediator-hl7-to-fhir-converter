@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from src.librehealth_converter import LibreHealthToFHIRConverter
+from src.mediators.librehealth_medplum import LibreHealthToFHIRConverter
 
 class TestFHIRMedplumCompatibility(unittest.TestCase):
     def setUp(self):

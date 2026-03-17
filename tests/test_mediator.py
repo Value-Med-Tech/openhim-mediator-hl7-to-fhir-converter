@@ -1,56 +1,65 @@
 import unittest
-from unittest.mock import patch
-from src.mediator import OpenHIMMediator
+from unittest.mock import MagicMock, patch
+
+from mediator import OpenHIMMediator
+
 
 class TestOpenHIMMediator(unittest.TestCase):
-    @patch('src.mediator.requests.post')
-    def test_register_mediator_success(self, mock_post):
+    @patch("mediator.requests.post")
+    def test_register_mediator_success_starts_heartbeat(self, mock_post):
         mock_post.return_value.status_code = 201
+        mock_post.return_value.raise_for_status.return_value = None
+
         mediator = OpenHIMMediator()
+        mediator._start_heartbeat = MagicMock()
+
+        mediator.register_mediator()
+
+        mock_post.assert_called_once()
+        mediator._start_heartbeat.assert_called_once()
+
+    @patch("mediator.requests.post")
+    def test_register_mediator_failure_prints_error(self, mock_post):
+        # Simulate HTTP error via raise_for_status
+        mock_post.return_value.raise_for_status.side_effect = Exception("boom")
+        mock_post.return_value.status_code = 500
+
+        mediator = OpenHIMMediator()
+
+        # Should not raise; errors are caught and printed
         mediator.register_mediator()
         mock_post.assert_called_once()
 
-    @patch('src.mediator.requests.post')
-    def test_register_mediator_failure(self, mock_post):
-        mock_post.return_value.status_code = 500
+    def test_response_success_and_failed_status(self):
         mediator = OpenHIMMediator()
-        with self.assertRaises(Exception):
-            mediator.register_mediator()
-        mock_post.assert_called_once()
 
-    @patch('src.mediator.requests.post')
-    def test_register_mediator_exception(self, mock_post):
-        mock_post.side_effect = Exception('Network Error')
-        mediator = OpenHIMMediator()
-        with self.assertRaises(Exception):
-            mediator.register_mediator()
-        mock_post.assert_called_once()
+        # Successful
+        dummy_request = type(
+            "Req",
+            (),
+            {
+                "method": "POST",
+                "headers": {"X-Test": "1"},
+                "get_data": lambda self, as_text=False: "body",
+            },
+        )()
+        out = mediator.response(dummy_request, {"ok": True}, 200)
+        self.assertEqual(out["status"], "Successful")
+        self.assertEqual(out["response"]["status"], 200)
 
-    def test_heartbeat_worker(self):
-        mediator = OpenHIMMediator()
-        mediator._start_heartbeat()
-        time.sleep(1)  # Allow some time for heartbeat to run
-        mediator.stop_heartbeat()
-        self.assertTrue(True) # Placeholder - needs more robust testing
+        # Failed
+        out_failed = mediator.response(dummy_request, {"error": "x"}, 400)
+        self.assertEqual(out_failed["status"], "Failed")
+        self.assertEqual(out_failed["response"]["status"], 400)
 
-    def test_stop_heartbeat(self):
+    @patch("mediator.requests.post")
+    def test_send_metrics_swallows_errors(self, mock_post):
+        mock_post.side_effect = Exception("network")
         mediator = OpenHIMMediator()
-        mediator._start_heartbeat()
-        mediator.stop_heartbeat()
-        self.assertTrue(True) # Placeholder - needs more robust testing
-
-    def test_response(self):
-        mediator = OpenHIMMediator()
-        response = mediator.response(request=None, response={'status': 'Success'}, status_code=200)
-        self.assertEqual(response['status'], 'Successful')
-
-    @patch('src.mediator.requests.post')
-    def test_send_metrics(self, mock_post):
-        mediator = OpenHIMMediator()
-        mediator.send_metrics({'metric': 'test'})
+        # Should not raise
+        mediator.send_metrics({"metric": "value"})
         mock_post.assert_called_once()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
-import time

@@ -18,35 +18,27 @@ This document summarizes all the changes made to implement the HL7 to FHIR media
 
 ### 3. Medplum Authentication ✓
 
-#### `src/fhir_client.py`
-- Implemented OAuth2 client credentials flow
-- Added token caching with expiration handling
-- Fallback to API key authentication
-- Error handling for authentication failures
-- Support for Medplum-specific token endpoints
+#### `src/mediators/hl7v2_medplum/fhir_client.py`
+- Implements OAuth2 client credentials flow against Medplum.
+- Adds token caching with expiration handling.
+- Supports optional API key authentication.
+- Handles authentication failures with clear errors.
 
 #### `src/main.py`
-- Updated to pass Medplum credentials to FHIR client
-- Changed default FHIR server URL to Medplum endpoint
+- Loads Medplum/OpenHIM settings from environment.
+- Passes Medplum credentials to the FHIR client.
+- Uses Medplum FHIR R4 endpoint as default.
 
-### 4. Radiology-Specific Enhancements ✓
+### 4. Radiology-Specific HL7v2 Flows ✓
 
-#### `src/fhir_converter.py`
-- Added ORM message type support → FHIR ServiceRequest
-- Enhanced ORU conversion for radiology:
-  - Detects radiology vs lab results
-  - Creates DiagnosticReport for radiology
-  - Creates ImagingStudy resources
-  - Maps imaging modalities (CT, MRI, X-Ray, etc.)
-- Added `_convert_orm()` method for imaging orders
-- Added `_convert_radiology_report()` method
-- Added `_convert_lab_observations()` method for lab results
-- Added `_infer_modality()` helper for DICOM modality codes
-- Enhanced patient reference handling
+#### `src/mediators/hl7v2_medplum/mapper_fhir_to_hl7v2.py`
+- Builds OMI^O23 order messages from Medplum `ServiceRequest` and related resources.
+- Maps imaging procedures and identifiers into HL7 v2 segments (PID/ORC/OBR).
 
-#### `src/hl7_parser.py`
-- Added ORC segment parsing for order control
-- Enhanced OBR segment parsing for imaging details
+#### `src/mediators/hl7v2_medplum/mapper_hl7v2_to_fhir.py`
+- Parses ORM order status and ORU^R01 radiology result messages.
+- Derives FHIR status for ServiceRequest from HL7 status codes.
+- Builds `ImagingStudy` and `DiagnosticReport` resources with appropriate references.
 
 ### 5. Docker Integration ✓
 
@@ -71,12 +63,12 @@ This document summarizes all the changes made to implement the HL7 to FHIR media
 
 ### 7. Testing Infrastructure ✓
 
-#### Test Files Created:
-- `tests/test_radiology_messages.py` - Radiology-specific tests
-- `tests/test_fhir_medplum_compatibility.py` - FHIR resource validation
-- `tests/test_integration.py` - End-to-end integration tests
-- `tests/sample_radiology_orm.hl7` - Sample ORM message
-- `tests/sample_radiology_oru.hl7` - Sample ORU message
+#### Test Files (current)
+- `tests/test_hl7v2_mapper.py` - HL7v2 order message generation.
+- `tests/test_oru_mapper.py` - ORU^R01 parsing and ImagingStudy/DiagnosticReport construction.
+- `tests/test_hl7v2_routes.py` - Flask routes for `/hl7v2/*` endpoints.
+- `tests/test_fhir_client.py` - Medplum FHIR client behaviour.
+- `tests/test_mediator.py` - OpenHIM mediator registration, responses, and metrics.
 
 #### Test Coverage:
 - ORM message parsing and conversion
@@ -90,26 +82,24 @@ This document summarizes all the changes made to implement the HL7 to FHIR media
 ### 8. Documentation ✓
 
 #### `docs/INTEGRATION_GUIDE.md`
-- Step-by-step integration instructions
-- Docker Compose configuration guide
-- OpenHIM channel setup
-- Testing procedures
-- Troubleshooting guide
+- Step-by-step integration instructions for `/hl7v2/order-create`, `/hl7v2/order-status`, and `/hl7v2/radiology-report`.
+- Docker Compose configuration guide.
+- OpenHIM channel setup.
+- Testing procedures and troubleshooting.
+
+#### `docs/CONFIGURATION_STEPS.md`
+- Value Medtech dev-environment specific wiring for OpenHIM, Medplum, and the mediator.
 
 #### `docs/TESTING_GUIDE.md`
-- Test structure and organization
-- Running tests instructions
-- Sample HL7 messages
-- Manual testing procedures
-- Performance testing guidelines
+- Test structure and organization.
+- Running tests instructions.
+- Sample HL7 messages.
+- Manual and performance testing procedures.
 
 #### `README.md`
-- Complete project overview
-- Architecture diagram
-- Quick start guide
-- Configuration instructions
-- Usage examples
-- Development guidelines
+- Project overview focused on HL7v2 ↔ Medplum.
+- Architecture and quick start.
+- Configuration and usage examples.
 
 ### 9. Scripts ✓
 
@@ -157,7 +147,7 @@ This document summarizes all the changes made to implement the HL7 to FHIR media
 ## Files Modified
 
 1. `config/mediator.json` - Updated for docker network
-2. `src/fhir_client.py` - Added Medplum OAuth2 authentication
+2. `src/mediators/librehealth_medplum/fhir_client.py` - Added Medplum OAuth2 authentication
 3. `src/fhir_converter.py` - Added radiology conversions
 4. `src/hl7_parser.py` - Added ORC segment support
 5. `src/main.py` - Updated FHIR client initialization

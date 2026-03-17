@@ -2,11 +2,25 @@ hl7_fhir_mediator/
 ├── config/
 │   └── mediator.json
 ├── src/
-│   ├── __init__.py
-│   ├── main.py
-│   ├── mediator.py
-│   ├── hl7_parser.py
-│   ├── fhir_converter.py
-│   └── fhir_client.py
+│   ├── main.py                     # Flask app; registers mediator blueprints
+│   ├── mediator.py                 # Shared OpenHIM mediator (registration, heartbeat, response)
+│   └── mediators/                  # Per-integration packages
+│       └── hl7v2_medplum/          # HL7v2 ↔ Medplum radiology flows
+│           ├── __init__.py         # Flask blueprint: /hl7v2/order-create, /hl7v2/order-status, /hl7v2/radiology-report
+│           ├── fhir_client.py      # Medplum FHIR client
+│           ├── mapper_fhir_to_hl7v2.py
+│           └── mapper_hl7v2_to_fhir.py
+├── tests/
+│   ├── test_hl7v2_routes.py
+│   ├── test_hl7v2_mapper.py
+│   ├── test_oru_mapper.py
+│   ├── test_fhir_client.py
+│   └── test_mediator.py
+├── docs/
+│   ├── INTEGRATION_GUIDE.md
+│   ├── CONFIGURATION_STEPS.md
+│   ├── MEDPLUM_SUBSCRIPTION.md
+│   ├── SERVICEREQUEST_SCHEMA.md
+│   └── TESTING_GUIDE.md
 ├── requirements.txt
-└── README.md 
+└── README.md

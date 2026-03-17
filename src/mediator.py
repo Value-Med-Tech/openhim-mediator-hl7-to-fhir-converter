@@ -6,6 +6,7 @@ import time
 from datetime import datetime
 from requests.auth import HTTPBasicAuth
 
+
 class OpenHIMMediator:
     def __init__(self):
         self.config = self._load_config()
@@ -36,7 +37,7 @@ class OpenHIMMediator:
                 json=self.config,
                 headers=headers,
                 auth=self.auth,
-                verify=False  # Only use in development
+                verify=os.getenv('OPENHIM_TLS_VERIFY', 'true').lower() == 'true'
             )
             response.raise_for_status()
             print("Successfully registered mediator")
@@ -55,7 +56,7 @@ class OpenHIMMediator:
                     f"{self.openhim_url}/mediators/{self.config['urn']}/heartbeat",
                     json={'uptime': self.uptime},
                     auth=self.auth,
-                    verify=False
+                    verify=os.getenv('OPENHIM_TLS_VERIFY', 'true').lower() == 'true'
                 )
                 if response.status_code == 200:
                     print(f"Heartbeat sent successfully. Uptime: {self.uptime} seconds")
@@ -88,10 +89,26 @@ class OpenHIMMediator:
             self._heartbeat_thread.join()
             print("Heartbeat thread stopped")
 
-    def response(self, request, response, status_code):
-        """Format response for OpenHIM"""
+    def response(self, request, response, status_code, orchestrations=None):
+        """Format response for OpenHIM. When orchestrations is provided, use it; otherwise use a single default entry."""
         timestamp = datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.%fZ')
-        
+
+        default_orchestrations = [{
+            'name': 'HL7 to FHIR Conversion',
+            'request': {
+                'method': request.method,
+                'headers': dict(request.headers),
+                'body': request.get_data(as_text=True),
+                'timestamp': timestamp
+            },
+            'response': {
+                'status': status_code,
+                'headers': {'content-type': 'application/json'},
+                'body': response,
+                'timestamp': timestamp
+            }
+        }]
+
         return {
             'x-mediator-urn': self.config['urn'],
             'status': 'Successful' if status_code == 200 else 'Failed',
@@ -105,21 +122,7 @@ class OpenHIMMediator:
                 'property': 'Primary Route',
                 'value': 'HL7 to FHIR conversion'
             },
-            'orchestrations': [{
-                'name': 'HL7 to FHIR Conversion',
-                'request': {
-                    'method': request.method,
-                    'headers': dict(request.headers),
-                    'body': request.get_data(as_text=True),
-                    'timestamp': timestamp
-                },
-                'response': {
-                    'status': status_code,
-                    'headers': {'content-type': 'application/json'},
-                    'body': response,
-                    'timestamp': timestamp
-                }
-            }]
+            'orchestrations': orchestrations if orchestrations is not None else default_orchestrations,
         }
 
     def send_metrics(self, metrics):
@@ -129,7 +132,7 @@ class OpenHIMMediator:
                 f"{self.openhim_url}/metrics",
                 json=metrics,
                 auth=self.auth,
-                verify=False
+                verify=os.getenv('OPENHIM_TLS_VERIFY', 'true').lower() == 'true'
             )
         except Exception as e:
             print(f"Failed to send metrics: {str(e)}")

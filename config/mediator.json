@@ -1,103 +1,82 @@
 {
-  "urn": "urn:mediator:librehealth-fhir-converter",
+  "urn": "urn:mediator:medplum-hl7v2-order-mediator",
   "version": "1.0.0",
-  "name": "LibreHealth to FHIR Converter Mediator",
-  "description": "A mediator to convert LibreHealth JSON to FHIR resources",
+  "name": "Medplum HL7v2 Order Mediator",
+  "description": "A mediator that converts Medplum ServiceRequest orders to HL7 v2 OMI^O23 messages and accepts status updates back into Medplum",
   "defaultChannelConfig": [
     {
-      "name": "LibreHealth to FHIR Converter",
-      "urlPattern": "^/librehealth",
+      "name": "HL7v2 Order Create",
+      "urlPattern": "^/hl7v2/order-create$",
       "routes": [
         {
-          "name": "LibreHealth Route",
-          "host": "hl7-fhir-mediator",
+          "name": "HL7v2 Order Create Route",
+          "host": "medplum-ris-mediator",
           "port": 3000,
-          "path": "/librehealth",
+          "path": "/hl7v2/order-create",
           "primary": true
         }
       ],
-      "allow": ["admin"],
+      "allow": [],
+      "authType": "public",
       "methods": ["POST"],
       "type": "http"
     },
     {
-      "name": "LibreHealth Order Endpoint",
-      "urlPattern": "^/librehealth/order$",
+      "name": "HL7v2 Order Status",
+      "urlPattern": "^/hl7v2/order-status$",
       "routes": [
         {
-          "name": "LibreHealth Order Route",
-          "host": "hl7-fhir-mediator",
+          "name": "HL7v2 Order Status Route",
+          "host": "medplum-ris-mediator",
           "port": 3000,
-          "path": "/librehealth/order",
+          "path": "/hl7v2/order-status",
           "primary": true
         }
       ],
-      "allow": ["admin"],
+      "allow": [],
+      "authType": "public",
       "methods": ["POST"],
       "type": "http"
     },
     {
-      "name": "LibreHealth Report Endpoint",
-      "urlPattern": "^/librehealth/report$",
+      "name": "HL7v2 Radiology Report",
+      "urlPattern": "^/hl7v2/radiology-report$",
       "routes": [
         {
-          "name": "LibreHealth Report Route",
-          "host": "hl7-fhir-mediator",
+          "name": "HL7v2 Radiology Report Route",
+          "host": "medplum-ris-mediator",
           "port": 3000,
-          "path": "/librehealth/report",
+          "path": "/hl7v2/radiology-report",
           "primary": true
         }
       ],
-      "allow": ["admin"],
-      "methods": ["POST"],
-      "type": "http"
-    },
-    {
-      "name": "LibreHealth Patient Endpoint",
-      "urlPattern": "^/librehealth/patient$",
-      "routes": [
-        {
-          "name": "LibreHealth Patient Route",
-          "host": "hl7-fhir-mediator",
-          "port": 3000,
-          "path": "/librehealth/patient",
-          "primary": true
-        }
-      ],
-      "allow": ["admin"],
+      "allow": [],
+      "authType": "public",
       "methods": ["POST"],
       "type": "http"
     }
   ],
   "endpoints": [
     {
-      "name": "LibreHealth Endpoint",
-      "host": "hl7-fhir-mediator",
-      "path": "/librehealth",
-      "port": 3000,
-      "primary": true,
-      "type": "http"
-    },
-    {
-      "name": "LibreHealth Order Endpoint",
-      "host": "hl7-fhir-mediator",
-      "path": "/librehealth/order",
+      "name": "HL7v2 Order Create Endpoint",
+      "host": "medplum-ris-mediator",
+      "path": "/hl7v2/order-create",
       "port": 3000,
       "primary": false,
       "type": "http"
     },
     {
-      "name": "LibreHealth Report Endpoint",
-      "host": "hl7-fhir-mediator",
-      "path": "/librehealth/report",
+      "name": "HL7v2 Order Status Endpoint",
+      "host": "medplum-ris-mediator",
+      "path": "/hl7v2/order-status",
       "port": 3000,
       "primary": false,
       "type": "http"
     },
     {
-      "name": "LibreHealth Patient Endpoint",
-      "host": "hl7-fhir-mediator",
-      "path": "/librehealth/patient",
+      "name": "HL7v2 Radiology Report Endpoint",
+      "host": "medplum-ris-mediator",
+      "path": "/hl7v2/radiology-report",
       "port": 3000,
       "primary": false,
       "type": "http"
